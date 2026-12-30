@@ -43,49 +43,33 @@ export function CheckoutForm() {
         return
       }
 
-      // Create the order
-      const { data: order, error: orderError } = await supabase
-        .from("orders")
-        .insert({
-          customer_email: formData.get("email") as string,
-          customer_name: `${formData.get("firstName")} ${formData.get("lastName")}`,
-          shipping_address: {
-            line1: formData.get("address") as string,
-            line2: formData.get("apartment") as string,
-            city: formData.get("city") as string,
-            state: formData.get("state") as string,
-            postal_code: formData.get("postalCode") as string,
-            country: formData.get("country") as string,
-          },
-          subtotal,
-          shipping_cost: shipping,
-          tax,
-          total,
-          status: "pending",
-        })
-        .select()
-        .single()
+      // The database looks up prices and stock, so the browser only sends ids and quantities.
+      const { data: orderId, error: orderError } = await supabase.rpc("place_order", {
+        p_email: formData.get("email") as string,
+        p_name: `${formData.get("firstName")} ${formData.get("lastName")}`,
+        p_address: {
+          line1: formData.get("address") as string,
+          line2: formData.get("apartment") as string,
+          city: formData.get("city") as string,
+          state: formData.get("state") as string,
+          postal_code: formData.get("postalCode") as string,
+          country: formData.get("country") as string,
+        },
+        p_items: items.map((item) => ({ product_id: item.product.id, quantity: item.quantity })),
+      })
 
-      if (orderError) throw orderError
-
-      // Create order items
-      const orderItems = items.map((item) => ({
-        order_id: order.id,
-        product_id: item.product.id,
-        product_name: item.product.name,
-        product_price: item.product.price,
-        quantity: item.quantity,
-      }))
-
-      const { error: itemsError } = await supabase
-        .from("order_items")
-        .insert(orderItems)
-
-      if (itemsError) throw itemsError
+      if (orderError) {
+        setError(
+          orderError.message.includes("out of stock")
+            ? "A product in your cart is out of stock. Update your cart and try again."
+            : "Something went wrong. Please try again.",
+        )
+        return
+      }
 
       // Clear the cart and redirect to confirmation
       clearCart()
-      router.push(`/order-confirmation/${order.id}`)
+      router.push(`/order-confirmation/${orderId}`)
     } catch (err) {
       console.error("Checkout error:", err)
       setError("Something went wrong. Please try again.")

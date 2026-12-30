@@ -1,7 +1,8 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { createServiceRoleClient } from "@/lib/supabase/service-role"
+import { isAdminRole } from "@/lib/auth/roles"
+import { createClient } from "@/lib/supabase/server"
 
 const ALLOWED_STATUSES = [
   "pending",
@@ -27,13 +28,17 @@ export async function updateOrderStatus(
     return { ok: false, message: "Invalid status" }
   }
 
-  const supabase = createServiceRoleClient()
-  if (!supabase) {
-    return {
-      ok: false,
-      message:
-        "Missing SUPABASE_SERVICE_ROLE_KEY on the server. Add it in .env (see Supabase Dashboard → Settings → API → service_role).",
-    }
+  // Server actions are public endpoints, so the caller's role is checked here as well as in the page.
+  // The update runs as the signed-in admin and row-level security applies.
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  const { data: profile } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null }
+  if (!isAdminRole(profile?.role)) {
+    return { ok: false, message: "Administrator access required" }
   }
 
   const { data, error } = await supabase
