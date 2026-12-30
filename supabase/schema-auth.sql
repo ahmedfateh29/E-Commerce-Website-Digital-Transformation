@@ -30,6 +30,10 @@ CREATE INDEX IF NOT EXISTS profiles_role_idx ON public.profiles (role);
 
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
+-- Explicit, because newer Supabase projects do not grant table access by default
+GRANT SELECT ON public.profiles TO authenticated;
+GRANT ALL ON public.profiles TO service_role;
+
 DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
 CREATE POLICY "profiles_select_own"
   ON public.profiles FOR SELECT
