@@ -4,13 +4,14 @@ A home-goods store with a customer storefront and an admin dashboard. Built with
 
 ## Features
 
-- **Customers** browse and filter products, keep a cart, register, check out and see their order confirmation
+- **Customers** browse and filter products, keep a cart, register, check out, follow their orders and cancel one that is still pending
 - **Administrators** manage products, categories and order status, and see revenue and low-stock items
 
 ## How it is protected
 
 - Row-level security: customers read only their own orders, and only admins change the catalogue
 - Checkout runs in the database function `place_order`. It takes prices and stock from the database, so a changed browser request cannot alter the price
+- Cancelling an order, by the customer or an admin, puts its items back in stock
 - Admin pages and admin actions both check the user's role on the server
 
 ## Run it

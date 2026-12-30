@@ -146,3 +146,40 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.place_order(TEXT, TEXT, JSONB, JSONB) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.place_order(TEXT, TEXT, JSONB, JSONB) TO authenticated;
+
+-- Cancelling puts the items back in stock, whoever cancels. A cancelled order stays cancelled,
+-- otherwise its stock would have to be taken again.
+CREATE OR REPLACE FUNCTION public.restock_cancelled_order()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  IF OLD.status = 'cancelled' AND NEW.status <> 'cancelled' THEN
+    RAISE EXCEPTION 'A cancelled order cannot be reopened';
+  END IF;
+  IF NEW.status = 'cancelled' AND OLD.status <> 'cancelled' THEN
+    UPDATE public.products p SET inventory_count = p.inventory_count + i.quantity, updated_at = now()
+    FROM public.order_items i WHERE i.order_id = NEW.id AND i.product_id = p.id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS orders_restock ON public.orders;
+CREATE TRIGGER orders_restock BEFORE UPDATE OF status ON public.orders
+  FOR EACH ROW EXECUTE FUNCTION public.restock_cancelled_order();
+
+-- Customers may cancel their own order until work on it starts.
+CREATE OR REPLACE FUNCTION public.cancel_order(p_order UUID)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  UPDATE public.orders SET status = 'cancelled', updated_at = now()
+  WHERE id = p_order AND user_id = auth.uid() AND status = 'pending';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'This order can no longer be cancelled';
+  END IF;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.cancel_order(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cancel_order(UUID) TO authenticated;

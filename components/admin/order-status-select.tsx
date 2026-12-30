@@ -61,7 +61,7 @@ export function OrderStatusSelect({
       <Select
         value={value}
         onValueChange={handleStatusChange}
-        disabled={saving}
+        disabled={saving || value === "cancelled"}
       >
         <SelectTrigger className="w-[200px]" aria-label="Change order status">
           <SelectValue placeholder="Select status" />

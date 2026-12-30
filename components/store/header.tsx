@@ -81,6 +81,9 @@ export function Header({ categories, userEmail, isAdmin }: HeaderProps) {
                       </Link>
                     </Button>
                   )}
+                  <Button variant="ghost" size="sm" className="h-9" asChild>
+                    <Link href="/orders">My orders</Link>
+                  </Button>
                   <span className="max-w-[140px] truncate px-2 text-xs text-muted-foreground">
                     {userEmail}
                   </span>
@@ -171,6 +174,13 @@ export function Header({ categories, userEmail, isAdmin }: HeaderProps) {
                             Admin dashboard
                           </Link>
                         )}
+                        <Link
+                          href="/orders"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+                        >
+                          My orders
+                        </Link>
                         <SignOutButton className="justify-start px-3" />
                       </div>
                     ) : (

@@ -49,8 +49,11 @@ export default async function OrderConfirmationPage({
           Thank you for your order!
         </h1>
         <p className="mt-2 text-muted-foreground">
-          Your order has been placed successfully. We&apos;ll send you a confirmation
-          email shortly.
+          You can follow its status in{" "}
+          <Link href="/orders" className="underline">
+            My orders
+          </Link>
+          .
         </p>
       </div>
 
